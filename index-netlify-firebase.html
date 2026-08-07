@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel do Pátio — Projetor</title>
+<style>
+  :root {
+    --bg-dark: #000000;
+    --card-bg: #121820;
+    --border-color: #2D3748;
+    --text-main: #FFFFFF;
+    --text-muted: #A0AEC0;
+    --accent-blue: #3182CE;
+    --status-done: #38A169;
+    --status-late: #E53E3E;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: #0A0D12;
+    border-bottom: 3px solid var(--accent-blue);
+    padding: 15px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .header-title h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #FFFFFF;
+  }
+
+  .header-stats {
+    display: flex;
+    gap: 25px;
+  }
+
+  .stat-badge {
+    background: #1A202C;
+    border: 2px solid var(--border-color);
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 1.2rem;
+    font-weight: bold;
+  }
+
+  .stat-badge span { color: var(--accent-blue); font-size: 1.5rem; }
+
+  .clock-box { text-align: right; }
+
+  #clock {
+    font-size: 2.5rem;
+    font-weight: 900;
+    font-family: 'Courier New', monospace;
+    color: #63B3ED;
+    line-height: 1;
+  }
+
+  #date {
+    font-size: 1rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  main {
+    flex: 1;
+    padding: 20px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .grid-header {
+    display: grid;
+    grid-template-columns: 140px 180px 1fr 280px 160px 60px;
+    gap: 15px;
+    padding: 12px 20px;
+    background: #1A202C;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .orders-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+
+  .order-card {
+    display: grid;
+    grid-template-columns: 140px 180px 1fr 280px 160px 60px;
+    gap: 15px;
+    align-items: center;
+    background: var(--card-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    padding: 14px 20px;
+  }
+
+  .order-card.atrasado {
+    border-color: var(--status-late);
+    background: #2D1515;
+  }
+
+  .order-card.pronto {
+    opacity: 0.5;
+    border-color: var(--status-done);
+  }
+
+  .time-tag {
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: #FFFFFF;
+  }
+
+  .placa-tag {
+    background: #FFFFFF;
+    color: #000000;
+    font-family: 'Courier New', monospace;
+    font-size: 1.6rem;
+    font-weight: 900;
+    padding: 6px 12px;
+    border-radius: 6px;
+    text-align: center;
+    letter-spacing: 2px;
+  }
+
+  .car-model { font-size: 1.4rem; font-weight: 700; color: #FFFFFF; }
+  .service-type { font-size: 1.1rem; color: #63B3ED; font-weight: 600; }
+
+  .steps-box { display: flex; gap: 8px; }
+
+  .step-btn {
+    flex: 1;
+    background: #1A202C;
+    border: 2px solid #4A5568;
+    color: #A0AEC0;
+    border-radius: 8px;
+    padding: 10px 4px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .step-btn.done {
+    background: var(--status-done);
+    border-color: #68D391;
+    color: #FFFFFF;
+  }
+
+  .status-badge {
+    text-align: center;
+    padding: 10px 10px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .badge-patio { background: #2B6CB0; color: #FFF; }
+  .badge-atrasado { background: var(--status-late); color: #FFF; animation: blink 1.5s infinite; }
+  .badge-pronto { background: var(--status-done); color: #FFF; }
+
+  .btn-del {
+    background: #E53E3E;
+    border: none;
+    color: #FFF;
+    border-radius: 6px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    height: 42px;
+    width: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+
+  .btn-del:hover { background: #C53030; }
+
+  @keyframes blink {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+  }
+
+  footer {
+    background: #0A0D12;
+    border-top: 2px solid var(--border-color);
+    padding: 15px 30px;
+  }
+
+  .add-form {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .add-form h3 {
+    font-size: 1rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .input-group {
+    display: flex;
+    gap: 12px;
+    flex: 1;
+  }
+
+  input, select {
+    background: #1A202C;
+    border: 2px solid #4A5568;
+    color: #FFF;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent-blue);
+    outline: none;
+  }
+
+  .btn-add {
+    background: var(--accent-blue);
+    color: #FFF;
+    border: none;
+    padding: 10px 25px;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+
+  .btn-add:hover { background: #2B6CB0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">
+    <h1>🚗 PÁTIO DE LAVAGEM</h1>
+  </div>
+
+  <div class="header-stats">
+    <div class="stat-badge">EM FILA: <span id="count-fila">0</span></div>
+    <div class="stat-badge">PRONTOS: <span id="count-prontos">0</span></div>
+  </div>
+
+  <div class="clock-box">
+    <div id="clock">00:00:00</div>
+    <div id="date">--</div>
+  </div>
+</header>
+
+<main>
+  <div class="grid-header">
+    <div>Entrega</div>
+    <div>Placa</div>
+    <div>Veículo / Serviço</div>
+    <div style="text-align: center;">Progresso / Check</div>
+    <div style="text-align: center;">Status</div>
+    <div style="text-align: center;">Excluir</div>
+  </div>
+
+  <div class="orders-list" id="orders-list"></div>
+</main>
+
+<footer>
+  <form id="car-form" class="add-form" onsubmit="event.preventDefault(); adicionarVeiculo();">
+    <h3>+ Entrada de Veículo:</h3>
+    <div class="input-group">
+      <input type="text" id="f-modelo" placeholder="Modelo (ex: Onix)" style="flex: 1.2;" required>
+      <input type="text" id="f-placa" placeholder="Placa" style="width: 140px; text-transform: uppercase;" required>
+      <select id="f-servico" style="flex: 1.5;">
+        <option value="simples">Lavagem Simples (Aspiração + Lavagem)</option>
+        <option value="cera">Lavagem com Cera (+ Cera)</option>
+      </select>
+      <input type="time" id="f-hora" style="width: 140px;" required>
+      <button type="submit" class="btn-add">Adicionar</button>
+    </div>
+  </form>
+</footer>
+
+
+<script>
+/*
+ * PÁTIO DE LAVAGEM — MULTI-PC / TEMPO REAL
+ * Netlify + Firebase Realtime Database
+ *
+ * O painel usa diretamente a API REST/streaming do Firebase.
+ * Isso significa que não é necessário cadastrar uma Web App no Firebase:
+ * basta informar a URL do Realtime Database abaixo.
+ */
+const DATABASE_URL = "https://lavarapidopainel-5cd2d-default-rtdb.firebaseio.com";
+const ORDERS_URL = DATABASE_URL + "/orders";
+
+let orders = [];
+let eventStream = null;
+let reconnectTimer = null;
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('pt-BR');
+  document.getElementById('date').textContent =
+    now.toLocaleDateString('pt-BR', {
+      weekday: 'long',
+      day: '2-digit',
+      month: 'long'
+    });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function normalizarPedidos(data) {
+  if (!data) return [];
+  return Object.entries(data).map(([id, value]) => ({
+    ...value,
+    id: Number(id)
+  }));
+}
+
+async function carregarPedidos() {
+  try {
+    const res = await fetch(ORDERS_URL + ".json", {
+      cache: "no-store"
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+
+    orders = normalizarPedidos(await res.json());
+    render();
+  } catch (e) {
+    console.error("Erro ao carregar fila:", e);
+  }
+}
+
+function conectarTempoReal() {
+  if (eventStream) {
+    try { eventStream.close(); } catch (_) {}
+  }
+
+  // Firebase Realtime Database REST Streaming (SSE).
+  // Quando qualquer PC altera a fila, o Firebase envia a alteração
+  // automaticamente para todos os painéis conectados.
+  eventStream = new EventSource(ORDERS_URL + ".json");
+
+  eventStream.addEventListener("put", evento => {
+    try {
+      const payload = JSON.parse(evento.data);
+      aplicarEventoFirebase(payload);
+    } catch (e) {
+      console.error("Erro no evento Firebase:", e);
+    }
+  });
+
+  eventStream.addEventListener("patch", evento => {
+    try {
+      const payload = JSON.parse(evento.data);
+      aplicarEventoFirebase(payload);
+    } catch (e) {
+      console.error("Erro no evento Firebase:", e);
+    }
+  });
+
+  eventStream.onerror = () => {
+    try { eventStream.close(); } catch (_) {}
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(conectarTempoReal, 2000);
+  };
+}
+
+function aplicarEventoFirebase(payload) {
+  if (!payload || typeof payload.path !== "string") return;
+
+  // Para manter o código simples e robusto, recarregamos a fila após
+  // cada evento. A quantidade de carros do pátio é pequena, então isso
+  // é leve e garante que todos os PCs tenham exatamente a mesma visão.
+  carregarPedidos();
+}
+
+async function salvarVeiculo(o) {
+  try {
+    const res = await fetch(ORDERS_URL + "/" + o.id + ".json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(o)
+    });
+
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return true;
+  } catch (e) {
+    console.error("Erro ao salvar:", e);
+    alert("Erro ao salvar no banco online. Verifique a conexão.");
+    return false;
+  }
+}
+
+async function removerDoBanco(id) {
+  try {
+    const res = await fetch(ORDERS_URL + "/" + id + ".json", {
+      method: "DELETE"
+    });
+
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return true;
+  } catch (e) {
+    console.error("Erro ao remover:", e);
+    alert("Erro ao remover do banco online.");
+    return false;
+  }
+}
+
+function render() {
+  const listEl = document.getElementById('orders-list');
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const toMinutes = h => {
+    if (!h) return 0;
+    const [hh, mm] = h.split(':').map(Number);
+    return hh * 60 + mm;
+  };
+
+  const isPronto = o => {
+    if (!o.etapas) return false;
+    const base = o.etapas.aspiracao && o.etapas.lavagem;
+    return o.precisaCera ? (base && o.etapas.cera) : base;
+  };
+
+  let pendentes = orders
+    .filter(o => !isPronto(o))
+    .sort((a,b) => toMinutes(a.hora) - toMinutes(b.hora));
+
+  let prontos = orders
+    .filter(isPronto)
+    .sort((a,b) => toMinutes(b.hora) - toMinutes(a.hora));
+
+  document.getElementById('count-fila').textContent = pendentes.length;
+  document.getElementById('count-prontos').textContent = prontos.length;
+
+  const all = [...pendentes, ...prontos];
+
+  if (all.length === 0) {
+    listEl.innerHTML =
+      '<div style="text-align:center; padding: 60px; font-size: 1.8rem; color: var(--text-muted);">NENHUM VEÍCULO NO PÁTIO</div>';
+    return;
+  }
+
+  listEl.innerHTML = all.map(o => {
+    const pronto = isPronto(o);
+    const atrasado = !pronto && toMinutes(o.hora) < currentMinutes;
+
+    let cardClass = 'order-card';
+    if (pronto) cardClass += ' pronto';
+    else if (atrasado) cardClass += ' atrasado';
+
+    const steps = [
+      { key: 'aspiracao', label: 'ASPIRAÇÃO' },
+      { key: 'lavagem', label: 'LAVAGEM' },
+      ...(o.precisaCera ? [{ key: 'cera', label: 'CERA' }] : [])
+    ];
+
+    const stepsHtml = steps.map(s => `
+      <div class="step-btn ${o.etapas && o.etapas[s.key] ? 'done' : ''}"
+           onclick="toggleEtapa(${o.id}, '${s.key}')">
+        ${o.etapas && o.etapas[s.key] ? '✓ ' : ''}${s.label}
+      </div>
+    `).join('');
+
+    let statusBadge =
+      '<div class="status-badge badge-patio">EM ANDAMENTO</div>';
+    if (pronto)
+      statusBadge = '<div class="status-badge badge-pronto">PRONTO!</div>';
+    else if (atrasado)
+      statusBadge = '<div class="status-badge badge-atrasado">ATRASADO</div>';
+
+    return `
+      <div class="${cardClass}">
+        <div class="time-tag">${o.hora}</div>
+        <div class="placa-tag">${o.placa}</div>
+        <div>
+          <div class="car-model">${o.modelo || 'Veículo'}</div>
+          <div class="service-type">${o.servicoNome}</div>
+        </div>
+        <div class="steps-box">${stepsHtml}</div>
+        <div>${statusBadge}</div>
+        <div style="display: flex; justify-content: center;">
+          <button class="btn-del"
+                  onclick="removerVeiculo(${o.id})"
+                  title="Excluir Entrada">🗑</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function toggleEtapa(id, step) {
+  const o = orders.find(x => x.id === id);
+  if (!o) return;
+
+  if (!o.etapas) o.etapas = {};
+  o.etapas[step] = !o.etapas[step];
+
+  await salvarVeiculo(o);
+}
+
+async function removerVeiculo(id) {
+  const o = orders.find(x => x.id === id);
+  const confirmacao =
+    confirm(`Deseja remover o veículo ${o ? o.placa : ''} do pátio?`);
+
+  if (!confirmacao) return;
+  await removerDoBanco(id);
+}
+
+async function adicionarVeiculo() {
+  const modelo = document.getElementById('f-modelo').value.trim();
+  const placa = document.getElementById('f-placa').value.trim().toUpperCase();
+  const hora = document.getElementById('f-hora').value;
+  const servicoSel = document.getElementById('f-servico');
+  const servicoTipo = servicoSel.value;
+  const servicoNome =
+    servicoSel.options[servicoSel.selectedIndex].text;
+
+  if (!placa || !hora) {
+    alert('Por favor, preencha a placa e o horário de entrega.');
+    return;
+  }
+
+  const novo = {
+    id: Date.now(),
+    modelo,
+    placa,
+    servico: servicoTipo,
+    servicoNome,
+    hora,
+    precisaCera: servicoTipo === 'cera',
+    etapas: {
+      aspiracao: false,
+      lavagem: false,
+      cera: false
+    },
+    criadoEm: new Date().toISOString()
+  };
+
+  const salvo = await salvarVeiculo(novo);
+  if (!salvo) return;
+
+  document.getElementById('f-modelo').value = '';
+  document.getElementById('f-placa').value = '';
+  document.getElementById('f-hora').value = '';
+  document.getElementById('f-modelo').focus();
+}
+
+carregarPedidos();
+conectarTempoReal();
+</script>
+</body>
+</html>
